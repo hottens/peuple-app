@@ -35,8 +35,24 @@ source for this — grab the packaged release:
 8. Chat from the browser. Closing the terminal/window ends the session; your
    messages and keys stay exactly where they were — on your phone.
 
-Building from source instead: `cd apps/desktop && npm install && npm start` — but
-note the caveat below, this repo alone can't resolve `@peuple/core`.
+### Building from source instead
+
+```sh
+git clone https://github.com/hottens/peuple.git
+cd peuple
+npm install
+```
+
+What actually works after that clone, honestly:
+
+- **`packages/rpc`** — installs and runs standalone: `cd packages/rpc && npm test`.
+- **`apps/mobile`** — installs and typechecks (`cd apps/mobile && npm run typecheck`),
+  but the app won't run end to end: it loads the P2P core at runtime as a bundled
+  Bare worklet, which isn't in this repo.
+- **`apps/desktop`** — `npm install` fails here: `package.json` depends on
+  `@peuple/core`, which is private and not published to npm. Use the release
+  download above instead — it's the same source, already built with the private
+  core included.
 
 ## What's not in this repo
 
