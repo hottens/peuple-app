@@ -1,0 +1,7 @@
+packages:
+  - apps/*
+  - packages/*
+
+# React Native tooling (Metro, native autolinking) needs a flat node_modules
+# layout rather than pnpm's symlink store.
+nodeLinker: hoisted

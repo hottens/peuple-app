@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Peuple</title>
+<style>
+  :root {
+    --bg: #101014;
+    --card: #1b1b21;
+    --border: #2a2a33;
+    /* hairline for full-bleed lists — lighter than --border, which stays for chrome */
+    --divider: rgba(242, 242, 246, 0.08);
+    --text: #f2f2f6;
+    --muted: #8e8e9a;
+    --accent: #5b7fe0;
+    --accent-text: #fff;
+    --accent-2: #d4a72c;
+    --accent-2-text: #16161a;
+    --ok: #30a46c;
+    --nav-h: 56px;
+    --radius-sm: 8px;
+    --radius-md: 14px;
+    --radius-lg: 22px;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+  }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  .hidden { display: none !important; }
+
+  /* Press feedback — every tappable surface gets this, same idea as the
+     mobile app routing everything through one Tappable wrapper. CSS has no
+     spring physics without a JS animation library, so this approximates
+     PRESS_SCALE_SUBTLE (0.98) with a fast ease-out instead. */
+  .row, .nav-btn, .icon-btn, .composer button, .ghost-btn {
+    transition: transform 120ms cubic-bezier(.2,.8,.2,1);
+  }
+  .row:active, .nav-btn:active, .icon-btn:active, .composer button:active, .ghost-btn:active {
+    transform: scale(0.98);
+  }
+
+  @keyframes fadeInDown {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  /* Staggered list entrance — mirrors ListRow's FadeInDown.delay(index*40ms)
+     on mobile. animation-delay is set inline per-row by staggerIn() in app.js. */
+  .fade-in {
+    animation: fadeInDown 220ms cubic-bezier(.2,.8,.2,1) both;
+  }
+
+  #topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  #brand { font-weight: 700; letter-spacing: -0.3px; }
+  #status { font-size: 12px; color: var(--muted); }
+  #status.connected { color: var(--ok); }
+
+  #shell {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  #views { flex: 1; min-height: 0; position: relative; }
+  .view {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .view.active { display: flex; }
+
+  #nav {
+    display: flex;
+    border-top: 1px solid var(--border);
+    background: var(--card);
+    height: var(--nav-h);
+    flex-shrink: 0;
+  }
+  .nav-btn {
+    flex: 1;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    font-size: 11px;
+    padding: 6px 4px;
+  }
+  .nav-btn .icon { display: block; }
+  .nav-btn .icon svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .nav-btn.active { color: var(--accent); }
+
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 16px 8px;
+    flex-shrink: 0;
+  }
+  .panel-header h1 {
+    margin: 0;
+    font-size: 22px;
+    letter-spacing: -0.3px;
+  }
+  .scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .empty {
+    padding: 48px 24px;
+    text-align: center;
+    color: var(--muted);
+  }
+  .empty .emoji { font-size: 32px; margin-bottom: 8px; }
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--divider);
+    cursor: pointer;
+  }
+  .row:hover, .row:focus-visible { background: var(--card); outline: none; }
+  .row .title { font-weight: 600; font-size: 14px; }
+  .row .meta { font-size: 12px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .avatar {
+    width: 40px; height: 40px; border-radius: 999px;
+    background: var(--accent); color: var(--accent-text);
+    display: grid; place-items: center; font-weight: 700; flex-shrink: 0;
+    font-size: 14px;
+  }
+  .badge {
+    min-width: 20px; height: 20px; padding: 0 6px;
+    border-radius: 999px; background: var(--accent-2); color: var(--accent-2-text);
+    font-size: 11px; font-weight: 700; display: grid; place-items: center;
+  }
+
+  .post {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--divider);
+  }
+  .post .post-header { display: flex; align-items: center; gap: 10px; }
+  .post .author { font-weight: 600; font-size: 14px; }
+  .post .when { color: var(--muted); font-size: 12px; margin-left: 8px; }
+  .post .body { margin-top: 6px; white-space: pre-wrap; line-height: 1.4; }
+  .post-media {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .post-media-item {
+    max-width: 260px;
+    max-height: 260px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    object-fit: cover;
+  }
+
+  .composer {
+    display: flex;
+    gap: 8px;
+    padding: 12px;
+    border-top: 1px solid var(--border);
+    background: var(--bg);
+    flex-shrink: 0;
+  }
+  .composer input, .composer textarea {
+    flex: 1;
+    padding: 10px 12px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    background: var(--card);
+    resize: none;
+  }
+  .composer button, .icon-btn {
+    padding: 10px 14px;
+    border-radius: var(--radius-md);
+    border: 0;
+    background: var(--accent);
+    color: var(--accent-text);
+    font-weight: 600;
+  }
+  .icon-btn {
+    width: 36px; height: 36px; padding: 0;
+    display: grid; place-items: center; font-size: 22px; line-height: 1;
+  }
+  .ghost-btn {
+    border: 0; background: transparent; color: var(--accent);
+    padding: 8px; font-weight: 600;
+  }
+
+  /* Chats: list + thread */
+  #chats-layout {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  #chat-list, #chat-thread {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  #chat-thread { display: none; background: var(--bg); }
+  #chat-thread.open { display: flex; }
+  #chat-list.behind { display: none; }
+  #thread-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  #thread-title { font-weight: 600; }
+  #thread { flex: 1; min-height: 0; overflow-y: auto; padding: 12px; }
+  .bubble {
+    max-width: min(78%, 520px);
+    padding: 8px 12px;
+    border-radius: var(--radius-md);
+    margin: 4px 0;
+    line-height: 1.35;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .mine { background: var(--accent); margin-left: auto; }
+  .theirs { background: var(--card); }
+
+  .card {
+    margin: 12px 16px;
+    padding: 16px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+  }
+  .card h2 { margin: 0 0 8px; font-size: 16px; }
+  .card p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.4; word-break: break-all; }
+
+  /* Desktop / wide: side-by-side chats, top-ish nav still bottom for familiarity */
+  @media (min-width: 800px) {
+    #shell { flex-direction: row; }
+    #nav {
+      order: -1;
+      flex-direction: column;
+      width: 88px;
+      height: auto;
+      border-top: 0;
+      border-right: 1px solid var(--border);
+    }
+    .nav-btn { padding: 14px 8px; }
+    #chats-layout { grid-template-columns: 300px 1fr; }
+    #chat-list, #chat-list.behind { display: flex !important; }
+    #chat-thread { display: flex !important; border-left: 1px solid var(--border); }
+    #back-chat { display: none !important; }
+    .bubble { max-width: 60%; }
+  }
+
+  #pairing-screen {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .pairing-card {
+    max-width: 420px;
+    text-align: center;
+  }
+  .pairing-card h1 { margin: 0 0 8px; font-size: 22px; }
+  .pairing-card p { color: var(--muted); font-size: 14px; line-height: 1.4; margin: 0 0 20px; }
+  #pairing-qr {
+    background: #fff;
+    border-radius: var(--radius-lg);
+    padding: 16px;
+    display: inline-block;
+    line-height: 0;
+  }
+  #pairing-qr svg { width: 340px; height: 340px; display: block; }
+  .pairing-hint { margin-top: 20px !important; font-size: 12px !important; }
+</style>
+</head>
+<body>
+  <header id="topbar">
+    <div id="brand">Peuple</div>
+    <div id="status">connecting…</div>
+  </header>
+
+  <div id="pairing-screen" class="hidden">
+    <div class="pairing-card">
+      <h1>Link this laptop</h1>
+      <p>On your phone: Peuple → You → Linked devices → Scan, then point the camera at this code.</p>
+      <div id="pairing-qr"></div>
+      <p class="pairing-hint">Waiting for approval… this page updates automatically.</p>
+    </div>
+  </div>
+
+  <div id="shell" class="hidden">
+    <main id="views">
+      <section id="view-feed" class="view active" data-view="feed">
+        <div class="panel-header">
+          <h1>Feed</h1>
+          <button class="icon-btn" id="compose-toggle" type="button" aria-label="Compose">+</button>
+        </div>
+        <div id="compose-box" class="composer hidden">
+          <textarea id="feed-draft" rows="2" placeholder="Share something…"></textarea>
+          <button id="feed-send" type="button">Post</button>
+        </div>
+        <div id="feed-list" class="scroll"></div>
+      </section>
+
+      <section id="view-spaces" class="view" data-view="spaces">
+        <div class="panel-header"><h1>Spaces</h1></div>
+        <div id="spaces-list" class="scroll"></div>
+        <div id="space-detail" class="hidden" style="position:absolute;inset:0;display:none;flex-direction:column;background:var(--bg)">
+          <div id="space-header" class="panel-header">
+            <button class="ghost-btn" id="back-space" type="button">←</button>
+            <h1 id="space-title" style="font-size:18px;flex:1"></h1>
+          </div>
+          <div id="space-posts" class="scroll"></div>
+          <div class="composer">
+            <input id="space-draft" placeholder="Post to space…" />
+            <button id="space-send" type="button">Send</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-chats" class="view" data-view="chats">
+        <div id="chats-layout">
+          <div id="chat-list">
+            <div class="panel-header"><h1>Chats</h1></div>
+            <div id="chats" class="scroll"></div>
+          </div>
+          <div id="chat-thread">
+            <div id="thread-header">
+              <button class="ghost-btn" id="back-chat" type="button">←</button>
+              <div id="thread-title">Select a chat</div>
+            </div>
+            <div id="thread"></div>
+            <div class="composer">
+              <input id="draft" placeholder="Encrypted message…" disabled />
+              <button id="send" type="button" disabled>Send</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-people" class="view" data-view="people">
+        <div class="panel-header"><h1>People</h1></div>
+        <div id="people-list" class="scroll"></div>
+      </section>
+
+      <section id="view-you" class="view" data-view="you">
+        <div class="panel-header"><h1>You</h1></div>
+        <div id="you-panel" class="scroll"></div>
+      </section>
+    </main>
+
+    <nav id="nav" aria-label="Main">
+      <button class="nav-btn active" data-nav="feed" type="button"><span class="icon"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg></span>Feed</button>
+      <button class="nav-btn" data-nav="spaces" type="button"><span class="icon"><svg viewBox="0 0 24 24"><path d="M3 10L12 4l9 6"/><line x1="5" y1="10" x2="5" y2="19"/><line x1="9" y1="10" x2="9" y2="19"/><line x1="15" y1="10" x2="15" y2="19"/><line x1="19" y1="10" x2="19" y2="19"/><line x1="3" y1="19" x2="21" y2="19"/><line x1="3" y1="21" x2="21" y2="21"/></svg></span>Spaces</button>
+      <button class="nav-btn" data-nav="chats" type="button"><span class="icon"><svg viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8l-4 4V6a2 2 0 0 1 2-2z"/></svg></span>Chats</button>
+      <button class="nav-btn" data-nav="people" type="button"><span class="icon"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.2c2.3.4 4.5 2.2 4.5 5.8"/></svg></span>People</button>
+      <button class="nav-btn" data-nav="you" type="button"><span class="icon"><svg viewBox="0 0 24 24"><line x1="4" y1="7" x2="20" y2="7"/><circle cx="14" cy="7" r="2"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="8" cy="12" r="2"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="16" cy="17" r="2"/></svg></span>You</button>
+    </nav>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

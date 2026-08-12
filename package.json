@@ -1,0 +1,11 @@
+{
+  "name": "peuple-app",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Peuple client apps (mobile, desktop) and the RPC seam to its P2P core. See README.md.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "packageManager": "pnpm@11.17.0"
+}

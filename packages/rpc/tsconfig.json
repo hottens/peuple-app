@@ -1,0 +1,12 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "module": "commonjs",
+    "target": "es2022",
+    "allowJs": true,
+    "checkJs": false
+  },
+  "include": ["index.d.ts", "index.js"]
+}

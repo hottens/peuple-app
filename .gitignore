@@ -1,0 +1,29 @@
+# deps
+node_modules/
+
+# expo / native
+.expo/
+apps/mobile/android/
+apps/mobile/ios/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# builds
+dist/
+build/
+apps/mobile/src/core/app.bundle.mjs
+apps/mobile/assets/app.bundle
+apps/mobile/assets/app.bundle.mjs
+
+# env & secrets
+.env
+.env.*
+!.env.example
+
+# misc
+.DS_Store
+*.log
