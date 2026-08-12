@@ -1,4 +1,5 @@
 import { Stack } from 'expo-router'
+import { usePreventScreenCapture } from 'expo-screen-capture'
 import { StatusBar } from 'expo-status-bar'
 import { ActivityIndicator, Text, View } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
@@ -73,6 +74,12 @@ function Gate() {
 }
 
 export default function RootLayout() {
+  // Android: blocks OS screenshots and screen recording outright (FLAG_SECURE),
+  // and blanks the app in the recent-apps switcher preview. iOS has no API to
+  // prevent screenshots — Apple doesn't allow it — this is Android-only in
+  // effect; see expo-screen-capture's docs.
+  usePreventScreenCapture()
+
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <ThemeProvider>
